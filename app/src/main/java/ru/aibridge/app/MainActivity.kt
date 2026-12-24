@@ -72,8 +72,16 @@ class MainActivity : Activity() {
                 when (kind) {
                     "ready" -> {
                         connected.add(agent)
-                        status.text = "Подключено: ${connected.sorted().joinToString(" + ")}" 
+                        status.text = "Чат $agent обнаружен: ${connected.sorted().joinToString(" + ")}"
                         if (agent !in capabilityStarted) startCapabilityHandshake(agent)
+                    }
+                    "login_required" -> {
+                        connected.remove(agent)
+                        capabilityStarted.remove(agent)
+                        capabilityReports.remove(agent)
+                        setupConfirmed.remove(agent)
+                        setupComplete = false
+                        status.text = "$agent: требуется вход или чат ещё не готов"
                     }
                     "sent" -> status.text = "$agent: сообщение отправлено"
                     "response" -> onAgentResponse(agent, body)
