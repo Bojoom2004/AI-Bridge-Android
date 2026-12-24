@@ -302,7 +302,7 @@ class MainActivity : Activity() {
         if (!handoffToQwen.isNullOrBlank() || !handoffToChatGpt.isNullOrBlank()) {
             if (handoffCount >= maxHandoffs) {
                 status.text = "Остановлено: достигнут лимит передач между участниками."
-                addMessage("AI Bridge", status.text)
+                addMessage("AI Bridge", status.text.toString())
                 taskActive = false
                 return
             }
@@ -344,7 +344,7 @@ class MainActivity : Activity() {
     private fun continueWithinLimit(): Boolean {
         if (handoffCount >= maxHandoffs) {
             status.text = "Остановлено: достигнут лимит передач между участниками."
-            addMessage("AI Bridge", status.text)
+            addMessage("AI Bridge", status.text.toString())
             taskActive = false
             return false
         }
