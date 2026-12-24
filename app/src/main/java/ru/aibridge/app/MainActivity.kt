@@ -73,7 +73,7 @@ class MainActivity : Activity() {
                 when (kind) {
                     "ready" -> {
                         connected.add(agent)
-                        status.text = "Чат $agent обнаружен: ${connected.sorted().joinToString(" + ")}"
+                        status.text = "Интерфейс $agent найден. Ожидаю ответ-подтверждение…"
                         if (agent !in capabilityStarted) startCapabilityHandshake(agent)
                     }
                     "login_required" -> {
@@ -201,9 +201,13 @@ class MainActivity : Activity() {
                 0 -> showLoginPage("ChatGPT")
                 1 -> showLoginPage("Qwen")
                 2 -> android.app.AlertDialog.Builder(this).setMessage(
-                    "ChatGPT: ${if ("ChatGPT" in connected) "подключён" else "не подключён"}\n" +
-                    "Qwen: ${if ("Qwen" in connected) "подключён" else "не подключён"}\n" +
-                    "Обмен возможностями: ${if (setupComplete) "завершён" else "ожидается"}"
+                    "Интерфейс ChatGPT: ${if ("ChatGPT" in connected) "найден" else "не найден"}\n" +
+                    "Интерфейс Qwen: ${if ("Qwen" in connected) "найден" else "не найден"}\n" +
+                    "Паспорт ChatGPT: ${if ("ChatGPT" in capabilityReports) "получен" else "ожидается"}\n" +
+                    "Паспорт Qwen: ${if ("Qwen" in capabilityReports) "получен" else "ожидается"}\n" +
+                    "Подтверждение ChatGPT: ${if ("ChatGPT" in setupConfirmed) "получено" else "ожидается"}\n" +
+                    "Подтверждение Qwen: ${if ("Qwen" in setupConfirmed) "получено" else "ожидается"}\n" +
+                    "Обмен возможностями: ${if (setupComplete) "завершён" else "не завершён"}"
                 ).setPositiveButton("OK", null).show()
                 3 -> reconnectAgents()
                 4 -> stopTask()
