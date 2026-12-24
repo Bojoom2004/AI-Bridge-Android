@@ -16,7 +16,7 @@ object DomAdapter {
               }
             } catch (_) {}
           };
-          const visible = el => !!el && !el.disabled && !el.getAttribute('aria-hidden') &&
+          const visible = el => !!el && !el.disabled && el.getAttribute('aria-hidden') !== 'true' &&
             (el.getClientRects().length > 0 || el.offsetParent !== null);
           const firstVisible = selectors => {
             for (const selector of selectors) {
@@ -46,9 +46,18 @@ object DomAdapter {
             if (agent === 'ChatGPT') {
               const standard = [...document.querySelectorAll('[data-message-author-role="assistant"]')];
               if (standard.length) return standard;
-              return [...document.querySelectorAll('[data-testid^="conversation-turn-"] [data-message-author-role="assistant"]')];
+              const testId = [...document.querySelectorAll('[data-testid^="conversation-turn-"] [data-testid*="message"]')];
+              if (testId.length) return testId;
+              return [...document.querySelectorAll('[data-markdown-text-style="assistant-message"], [class*="markdown"][class*="assistant"], [class*="assistant-message"]')];
             }
-            const selectors = ['.chat-response-message', '[class*="chat-response-message"]', '[data-message-author-role="assistant"]'];
+            const selectors = [
+              '.chat-response-message',
+              '[class*="chat-response-message"]',
+              '[data-message-author-role="assistant"]',
+              '[data-testid*="response"]',
+              '[class*="message-content"]',
+              '[class*="markdown"]'
+            ];
             for (const selector of selectors) {
               const nodes = [...document.querySelectorAll(selector)];
               if (nodes.length) return nodes;
