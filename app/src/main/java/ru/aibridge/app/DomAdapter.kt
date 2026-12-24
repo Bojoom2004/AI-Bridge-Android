@@ -51,9 +51,11 @@ object DomAdapter {
               return [...document.querySelectorAll('[data-markdown-text-style="assistant-message"], [class*="markdown"][class*="assistant"], [class*="assistant-message"]')];
             }
             const selectors = [
+              '[data-message-author-role="assistant"]',
+              '[data-testid*="message"]',
               '.chat-response-message',
               '[class*="chat-response-message"]',
-              '[data-message-author-role="assistant"]',
+              '[class*="assistant-message"]',
               '[data-testid*="response"]',
               '[class*="message-content"]',
               '[class*="markdown"]'
@@ -65,13 +67,26 @@ object DomAdapter {
             return [];
           };
           const latestText = () => {
+            // Qwen periodically changes its message CSS classes. During the
+            // capability handshake, use the unique marker as a resilient fallback.
+            if (agent === 'Qwen' && active?.expectedMarker) {
+              const pageText = document.body?.innerText || '';
+              const markerAt = pageText.lastIndexOf(active.expectedMarker);
+              if (markerAt >= 0) {
+                let report = pageText.slice(markerAt).trim();
+                const composerText = composer()?.getAttribute('placeholder') || '';
+                if (composerText) report = report.split(composerText)[0].trim();
+                return report;
+              }
+            }
             const nodes = responseNodes();
             const node = nodes[nodes.length - 1];
             return node ? (node.innerText || node.textContent || '').trim() : '';
           };
           let active = window.__aiBridgeState || (window.__aiBridgeState = {
             waiting: false, baseline: '', baselineCount: 0, candidate: '', stableSince: 0,
-            sentAt: 0, lastEmit: '', poll: null, readySent: false, loginSent: false
+            sentAt: 0, lastEmit: '', poll: null, readySent: false, loginSent: false,
+            expectedMarker: ''
           });
           if (active.pageUrl !== location.href) {
             active.pageUrl = location.href;
@@ -132,6 +147,8 @@ object DomAdapter {
             active.baseline = latestText();
             active.baselineCount = responseNodes().length;
             active.candidate = ''; active.stableSince = 0;
+            active.expectedMarker = agent === 'Qwen' && text.includes('CAPABILITY_REPORT')
+              ? 'CAPABILITY_REPORT' : '';
             active.waiting = true; active.sentAt = Date.now();
             insertText(el, text);
             const clickSend = () => {
@@ -185,6 +202,7 @@ object DomAdapter {
               }
               if (Date.now() - active.stableSince >= 5500) {
                 active.waiting = false;
+                active.expectedMarker = '';
                 if (txt !== active.lastEmit) { active.lastEmit = txt; emit('response', txt); }
               }
             }, 1200);
