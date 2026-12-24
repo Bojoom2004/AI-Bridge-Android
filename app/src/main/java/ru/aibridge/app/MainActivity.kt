@@ -17,6 +17,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.webkit.WebViewCompat
@@ -35,8 +36,8 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var chatGpt: WebView
     private lateinit var qwen: WebView
-    private lateinit var mainRoot: LinearLayout
-    private lateinit var agentHost: LinearLayout
+    private lateinit var mainRoot: FrameLayout
+    private lateinit var agentHost: FrameLayout
     private val capabilityStarted = mutableSetOf<String>()
     private val capabilityReports = mutableMapOf<String, String>()
     private val messagePurpose = mutableMapOf<String, String>()
@@ -97,25 +98,33 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         CookieManager.getInstance().setAcceptCookie(true)
         buildChatUi()
-        val agents = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; alpha = 0.01f }
+        val agents = FrameLayout(this).apply {
+            // Keep both web sessions at a real viewport size. A 2x2 WebView causes
+            // responsive sites to hide their composer and can break DOM automation.
+            translationX = -10000f
+            isClickable = false
+            isFocusable = false
+        }
         agentHost = agents
         chatGpt = makeAgent("ChatGPT", "https://chatgpt.com/")
         qwen = makeAgent("Qwen", "https://chat.qwen.ai/")
-        agents.addView(chatGpt, LinearLayout.LayoutParams(2, 2))
-        agents.addView(qwen, LinearLayout.LayoutParams(2, 2))
-        mainRoot.addView(agents, LinearLayout.LayoutParams(2, 2))
+        agents.addView(chatGpt, FrameLayout.LayoutParams(-1, -1))
+        agents.addView(qwen, FrameLayout.LayoutParams(-1, -1))
+        mainRoot.addView(agents, FrameLayout.LayoutParams(-1, -1))
         setContentView(mainRoot)
         addMessage("AI Bridge", "Напиши задачу. Сначала войди в оба аккаунта через меню ⋮. После подключения нейросети обменяются возможностями и смогут передавать работу друг другу.")
         restoreMessages(savedInstanceState)
     }
 
     private fun buildChatUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val root = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(17, 24, 39))
-            setPadding(16, 14, 16, 10)
         }
         mainRoot = root
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16, 14, 16, 10)
+        }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(TextView(this).apply { text = "AI Bridge"; textSize = 23f; setTextColor(Color.WHITE) }, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(Button(this).apply { text = "⋮"; setOnClickListener { showMenu() } })
@@ -130,10 +139,11 @@ class MainActivity : Activity() {
         }
         composer.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         composer.addView(Button(this).apply { text = "➤"; contentDescription = "Отправить"; setOnClickListener { submit() } })
-        root.addView(header)
-        root.addView(status)
-        root.addView(chatScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(composer)
+        content.addView(header)
+        content.addView(status)
+        content.addView(chatScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        content.addView(composer)
+        root.addView(content, FrameLayout.LayoutParams(-1, -1))
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -211,7 +221,7 @@ class MainActivity : Activity() {
             text = "← Вернуться в общий чат"
             setOnClickListener {
                 (web.parent as? ViewGroup)?.removeView(web)
-                agentHost.addView(web, LinearLayout.LayoutParams(2, 2))
+                agentHost.addView(web, FrameLayout.LayoutParams(-1, -1))
                 setContentView(mainRoot)
                 web.evaluateJavascript("window.__aiBridgeReadyUrl = null; ${DomAdapter.script(agent)}", null)
             }
