@@ -64,6 +64,12 @@ object DomAdapter {
             waiting: false, baseline: '', baselineCount: 0, candidate: '', stableSince: 0,
             sentAt: 0, lastEmit: '', poll: null, readySent: false, loginSent: false
           });
+          if (active.pageUrl !== location.href) {
+            active.pageUrl = location.href;
+            active.readySent = false;
+            active.loginSent = false;
+            active.waiting = false;
+          }
           const isGenerating = () => {
             if (agent === 'Qwen') {
               return !!document.querySelector(
